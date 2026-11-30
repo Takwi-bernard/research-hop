@@ -525,7 +525,7 @@ class _FileContentState extends State<_FileContent> {
         width: 220,
         child: Row(
           children: [
-            Icon(Icons.picture_as_pdf_outlined, color: widget.ink),
+            Icon(_fileIcon(message.mediaMime, message.body), color: widget.ink),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
@@ -886,4 +886,22 @@ class _TypingIndicatorState extends State<TypingIndicator>
             ),
     );
   }
+}
+
+
+IconData _fileIcon(String? mime, String? name) {
+  final m = (mime ?? '').toLowerCase();
+  final n = (name ?? '').toLowerCase();
+  if (m.contains('spreadsheet') ||
+      m.contains('excel') ||
+      m == 'text/csv' ||
+      n.endsWith('.xlsx') ||
+      n.endsWith('.xls') ||
+      n.endsWith('.csv')) {
+    return Icons.table_chart_outlined;
+  }
+  if (m.contains('word') || n.endsWith('.docx')) {
+    return Icons.description_outlined;
+  }
+  return Icons.picture_as_pdf_outlined;
 }

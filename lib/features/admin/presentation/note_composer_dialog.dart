@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/utils/errors.dart';
 import '../../../core/utils/format.dart';
+import '../../../core/utils/upload_exception.dart';
 import '../../../core/utils/web_files.dart';
 import '../application/admin_providers.dart';
 import '../data/admin_models.dart';
@@ -18,6 +19,10 @@ const noteFileTypes = <String, String>{
       'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   'pptx':
       'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  'xlsx':
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'xls': 'application/vnd.ms-excel',
+  'csv': 'text/csv',
 };
 
 const _maxFileBytes = 50 * 1024 * 1024;
@@ -69,7 +74,13 @@ class _NoteComposerDialogState extends ConsumerState<NoteComposerDialog> {
   }
 
   Future<void> _choose() async {
-    final picked = await pickFile(extensions: noteFileTypes.keys.toList());
+    final PickedFile? picked;
+    try {
+      picked = await pickFile(extensions: noteFileTypes.keys.toList());
+    } on UploadException catch (error) {
+      if (mounted) setState(() => _error = error.message);
+      return;
+    }
     if (picked == null) return;
     if (picked.bytes.length > _maxFileBytes) {
       setState(() => _error = 'Files can be at most 50 MB.');
@@ -83,8 +94,8 @@ class _NoteComposerDialogState extends ConsumerState<NoteComposerDialog> {
       _file = picked;
       _error = null;
       if (_title.text.trim().isEmpty) {
-        final dot = picked.name.lastIndexOf('.');
-        _title.text = dot > 0 ? picked.name.substring(0, dot) : picked.name;
+        final dot = picked?.name.lastIndexOf('.');
+        _title.text = (dot! > 0 ? picked?.name.substring(0, dot) : picked?.name)!;
       }
     });
   }
@@ -249,7 +260,7 @@ class _NoteComposerDialogState extends ConsumerState<NoteComposerDialog> {
                     ),
                   const SizedBox(height: 6),
                   Text(
-                    'PDF, Word, PowerPoint or an image, up to 50 MB.',
+                    'PDF, Word, PowerPoint, Excel (xlsx, xls), CSV or an image, up to 50 MB.',
                     style: TextStyle(color: p.ink2, fontSize: 13),
                   ),
                   if (_busy) ...[

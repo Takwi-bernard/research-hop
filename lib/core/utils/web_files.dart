@@ -20,21 +20,36 @@ class PickedFile {
 }
 
 /// Opens the browser's file chooser. Returns null if the person cancels.
+/// Throws [UploadException] if the chosen file cannot be read.
+///
+/// The hidden input is attached to the page while the chooser is open. Some
+/// phone browsers discard an input that is not on the page before the file
+/// is chosen, which made the choice silently disappear.
 Future<PickedFile?> pickFile({required List<String> extensions}) {
   final completer = Completer<PickedFile?>();
-  void finish(PickedFile? value) {
-    if (!completer.isCompleted) completer.complete(value);
-  }
+  var handled = false;
 
   final input = html.FileUploadInputElement()
-    ..accept = extensions.map((e) => '.$e').join(',');
+    ..accept = extensions.map((e) => '.$e').join(',')
+    ..style.display = 'none';
+  html.document.body?.append(input);
 
-  input.onChange.listen((_) {
+  void cleanup() => input.remove();
+  void finish(PickedFile? value) {
+    if (!completer.isCompleted) completer.complete(value);
+    cleanup();
+  }
+
+  void fail(String message) {
+    if (!completer.isCompleted) completer.completeError(UploadException(message));
+    cleanup();
+  }
+
+  void handle() {
+    if (handled) return;
     final files = input.files;
-    if (files == null || files.isEmpty) {
-      finish(null);
-      return;
-    }
+    if (files == null || files.isEmpty) return;
+    handled = true;
     final file = files.first;
     final reader = html.FileReader();
     reader.onLoadEnd.listen((_) {
@@ -45,8 +60,8 @@ Future<PickedFile?> pickFile({required List<String> extensions}) {
       } else if (result is ByteBuffer) {
         bytes = result.asUint8List();
       }
-      if (bytes == null) {
-        finish(null);
+      if (bytes == null || bytes.isEmpty) {
+        fail('We could not read that file. Please try another one.');
         return;
       }
       final dot = file.name.lastIndexOf('.');
@@ -58,10 +73,17 @@ Future<PickedFile?> pickFile({required List<String> extensions}) {
         ),
       );
     });
-    reader.onError.listen((_) => finish(null));
+    reader.onError.listen(
+      (_) => fail('We could not read that file. Please try another one.'),
+    );
     reader.readAsArrayBuffer(file);
+  }
+
+  input.onChange.listen((_) => handle());
+  input.onInput.listen((_) => handle());
+  input.addEventListener('cancel', (_) {
+    if (!handled) finish(null);
   });
-  input.addEventListener('cancel', (_) => finish(null));
   input.click();
   return completer.future;
 }

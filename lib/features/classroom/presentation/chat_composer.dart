@@ -14,6 +14,16 @@ import 'chat_widgets.dart';
 const _maxVoiceSeconds = 120;
 const _maxFileBytes = 10 * 1024 * 1024;
 
+/// Files that can be shared in the class chat (up to 10 MB).
+const _chatFileTypes = <String, String>{
+  'pdf': 'application/pdf',
+  'docx':
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'xls': 'application/vnd.ms-excel',
+  'csv': 'text/csv',
+};
+
 /// The bottom bar of the class room. What it shows depends on the class
 /// state, the chat mode and whether the person is muted.
 class ChatComposer extends StatefulWidget {
@@ -60,6 +70,10 @@ class _ChatComposerState extends State<ChatComposer> {
     try {
       final file = await pickFile(extensions: const ['jpg', 'jpeg', 'png', 'webp']);
       if (file == null) return;
+      if (!const ['jpg', 'jpeg', 'png', 'webp'].contains(file.extension)) {
+        _toast('Please choose a JPG, PNG or WebP picture.');
+        return;
+      }
       final small = await compressImage(file.bytes, maxSide: 1280, quality: 0.78);
       await room.sendMedia(
         kind: MessageKind.image,
@@ -70,23 +84,36 @@ class _ChatComposerState extends State<ChatComposer> {
       );
     } on UploadException catch (error) {
       _toast(error.message);
+    } catch (_) {
+      _toast('That picture could not be prepared. Please try another one.');
     }
   }
 
   Future<void> _pickFile() async {
-    final file = await pickFile(extensions: const ['pdf']);
-    if (file == null) return;
-    if (file.bytes.length > _maxFileBytes) {
-      _toast('Files can be up to 10 MB.');
-      return;
+    try {
+      final file = await pickFile(extensions: _chatFileTypes.keys.toList());
+      if (file == null) return;
+      final mime = _chatFileTypes[file.extension];
+      if (mime == null) {
+        _toast('Choose a PDF, Word, Excel or CSV file.');
+        return;
+      }
+      if (file.bytes.length > _maxFileBytes) {
+        _toast('Files can be up to 10 MB.');
+        return;
+      }
+      await room.sendMedia(
+        kind: MessageKind.file,
+        bytes: file.bytes,
+        mimeType: mime,
+        extension: file.extension,
+        name: file.name,
+      );
+    } on UploadException catch (error) {
+      _toast(error.message);
+    } catch (_) {
+      _toast('That file could not be sent. Please try another one.');
     }
-    await room.sendMedia(
-      kind: MessageKind.file,
-      bytes: file.bytes,
-      mimeType: 'application/pdf',
-      extension: 'pdf',
-      name: file.name,
-    );
   }
 
   Future<void> _startRecording() async {
@@ -290,7 +317,7 @@ class _ChatComposerState extends State<ChatComposer> {
                 icon: Icon(Icons.image_outlined, color: p.ink2),
               ),
               IconButton(
-                tooltip: 'PDF file',
+                tooltip: 'File (PDF, Word, Excel, CSV)',
                 onPressed: _pickFile,
                 icon: Icon(Icons.attach_file_rounded, color: p.ink2),
               ),

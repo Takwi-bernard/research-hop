@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_palette.dart';
 import '../../../core/utils/errors.dart';
+import '../../../core/utils/upload_exception.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/utils/web_files.dart';
 import '../../../shared/widgets/app_button.dart';
@@ -73,7 +74,13 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   }
 
   Future<void> _changePhoto(Profile profile) async {
-    final picked = await pickFile(extensions: const ['jpg', 'jpeg', 'png', 'webp']);
+    final PickedFile? picked;
+    try {
+      picked = await pickFile(extensions: const ['jpg', 'jpeg', 'png', 'webp']);
+    } on UploadException catch (error) {
+      if (mounted) showAppSnack(context, error.message, error: true);
+      return;
+    }
     if (picked == null) return;
     setState(() {
       _photoBusy = true;
