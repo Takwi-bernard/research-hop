@@ -13,6 +13,8 @@ import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/section_card.dart';
 import '../../../shared/widgets/snack.dart';
 import '../../admin/data/admin_models.dart';
+import '../../assessments/presentation/teacher_assessments_section.dart';
+import '../../grades/presentation/gradebook_section.dart';
 import '../../classroom/application/classroom_providers.dart';
 import '../../classroom/data/classroom_models.dart';
 import '../../shell/page_frame.dart';
@@ -151,6 +153,10 @@ class _Body extends ConsumerWidget {
         const SizedBox(height: 26),
         _Requests(courseId: c.id, courses: all),
         _Announcements(courseId: c.id),
+        const SizedBox(height: 26),
+        TeacherAssessmentsSection(courseId: c.id),
+        const SizedBox(height: 26),
+        GradebookSection(courseId: c.id),
         const SizedBox(height: 26),
         _Content(courseId: c.id),
       ],

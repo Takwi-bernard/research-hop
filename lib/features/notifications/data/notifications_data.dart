@@ -13,6 +13,7 @@ class AppNotification {
     required this.body,
     required this.courseId,
     required this.sessionId,
+    required this.assessmentId,
     required this.createdAt,
     required this.readAt,
   });
@@ -26,6 +27,7 @@ class AppNotification {
       body: row['body'] as String?,
       courseId: data is Map ? data['course_id'] as String? : null,
       sessionId: data is Map ? data['session_id'] as String? : null,
+      assessmentId: data is Map ? data['assessment_id'] as String? : null,
       createdAt: DateTime.tryParse((row['created_at'] as String?) ?? '') ??
           DateTime.now(),
       readAt: DateTime.tryParse((row['read_at'] as String?) ?? ''),
@@ -38,6 +40,7 @@ class AppNotification {
   final String? body;
   final String? courseId;
   final String? sessionId;
+  final String? assessmentId;
   final DateTime createdAt;
   final DateTime? readAt;
 

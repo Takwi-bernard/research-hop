@@ -9,6 +9,13 @@ import '../../features/admin/presentation/admin_payments_page.dart';
 import '../../features/admin/presentation/admin_registrations_page.dart';
 import '../../features/admin/presentation/admin_teachers_page.dart';
 import '../../features/admin/presentation/course_editor_page.dart';
+import '../../features/assessments/presentation/admin_assessments_page.dart';
+import '../../features/grades/presentation/certificate_settings_page.dart';
+import '../../features/grades/presentation/verify_certificate_page.dart';
+import '../../features/assessments/presentation/student_assessment_page.dart';
+import '../../features/assessments/presentation/take_assessment_page.dart';
+import '../../features/assessments/presentation/teacher_assessment_page.dart';
+import '../../features/assessments/presentation/teacher_marking_page.dart';
 import '../../features/auth/application/session_notifier.dart';
 import '../../features/auth/domain/models.dart';
 import '../../features/auth/presentation/application_status_screens.dart';
@@ -72,6 +79,8 @@ Widget _pageFor(AppRole role, int index) {
         return const AdminRegistrationsPage();
       case 4:
         return const AdminPaymentsPage();
+      case 5:
+        return const AdminAssessmentsPage();
     }
   }
   if (role == AppRole.student) {
@@ -150,6 +159,20 @@ StatefulShellRoute _shell(AppRole role) {
                 ),
               ),
               _branchRoute(
+                '/student/assessments/:id/take',
+                (state) => TakeAssessmentPage(
+                  key: ValueKey('take-${state.pathParameters['id']}'),
+                  assessmentId: state.pathParameters['id']!,
+                ),
+              ),
+              _branchRoute(
+                '/student/assessments/:id',
+                (state) => StudentAssessmentPage(
+                  key: ValueKey('sa-${state.pathParameters['id']}'),
+                  assessmentId: state.pathParameters['id']!,
+                ),
+              ),
+              _branchRoute(
                 '/student/pay/:registrationId',
                 (state) => PaymentPage(
                   key: ValueKey(state.pathParameters['registrationId']),
@@ -157,7 +180,7 @@ StatefulShellRoute _shell(AppRole role) {
                 ),
               ),
             ],
-            if (role == AppRole.teacher && items[i].path == '/teacher/courses')
+            if (role == AppRole.teacher && items[i].path == '/teacher/courses') ...[
               _branchRoute(
                 '/teacher/courses/:id',
                 (state) => TeacherCoursePage(
@@ -165,6 +188,22 @@ StatefulShellRoute _shell(AppRole role) {
                   courseId: state.pathParameters['id']!,
                 ),
               ),
+              _branchRoute(
+                '/teacher/assessments/:id/attempt/:attemptId',
+                (state) => TeacherMarkingPage(
+                  key: ValueKey('mk-${state.pathParameters['attemptId']}'),
+                  assessmentId: state.pathParameters['id']!,
+                  attemptId: state.pathParameters['attemptId']!,
+                ),
+              ),
+              _branchRoute(
+                '/teacher/assessments/:id',
+                (state) => TeacherAssessmentPage(
+                  key: ValueKey('ta-${state.pathParameters['id']}'),
+                  assessmentId: state.pathParameters['id']!,
+                ),
+              ),
+            ],
             if (role == AppRole.teacher && items[i].path == '/teacher/classes')
               _branchRoute(
                 '/teacher/classes/:id',
@@ -174,6 +213,19 @@ StatefulShellRoute _shell(AppRole role) {
                   isTeacher: true,
                 ),
               ),
+            if (role == AppRole.admin && items[i].path == '/admin/assessments') ...[
+              _branchRoute(
+                '/admin/assessments/settings',
+                (_) => const CertificateSettingsPage(),
+              ),
+              _branchRoute(
+                '/admin/assessments/:id',
+                (state) => AdminAssessmentPage(
+                  key: ValueKey('aa-${state.pathParameters['id']}'),
+                  assessmentId: state.pathParameters['id']!,
+                ),
+              ),
+            ],
             if (role == AppRole.admin && items[i].path == '/admin/courses') ...[
               _branchRoute(
                 '/admin/courses/new',
@@ -232,6 +284,21 @@ final routerProvider = Provider<GoRouter>((ref) {
       _simple('/forgot-password', () => const ForgotPasswordScreen()),
       _simple('/reset-password', () => const ResetPasswordScreen()),
       _simple('/teacher-apply', () => const TeacherApplyScreen()),
+      GoRoute(
+        path: '/verify',
+        pageBuilder: (context, state) =>
+            _fade(state, const VerifyCertificatePage()),
+      ),
+      GoRoute(
+        path: '/verify/:code',
+        pageBuilder: (context, state) => _fade(
+          state,
+          VerifyCertificatePage(
+            key: ValueKey('verify-${state.pathParameters['code']}'),
+            code: state.pathParameters['code'],
+          ),
+        ),
+      ),
       _simple('/awaiting-approval', () => const AwaitingApprovalScreen()),
       _simple('/application-rejected', () => const ApplicationRejectedScreen()),
       _simple('/account-suspended', () => const AccountSuspendedScreen()),

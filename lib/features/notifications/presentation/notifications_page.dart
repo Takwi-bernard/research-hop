@@ -33,6 +33,15 @@ IconData _iconFor(String type) {
       return Icons.event_available_outlined;
     case 'announcement':
       return Icons.campaign_outlined;
+    case 'assessment_published':
+    case 'assessment_reminder':
+    case 'assessment_review':
+    case 'assessment_released':
+    case 'assessment_returned':
+      return Icons.fact_check_outlined;
+    case 'retake_requested':
+    case 'retake_answered':
+      return Icons.replay_rounded;
     case 'class_requested':
     case 'class_request_scheduled':
     case 'class_request_declined':
@@ -67,13 +76,17 @@ class NotificationsPage extends ConsumerWidget {
     final role = ref.read(sessionProvider).profile?.role;
     if (!context.mounted) return;
     if (role == AppRole.student) {
-      if (item.sessionId != null && item.type != 'session_cancelled') {
+      if (item.assessmentId != null) {
+        context.go('/student/assessments/${item.assessmentId}');
+      } else if (item.sessionId != null && item.type != 'session_cancelled') {
         context.go('/student/classes/${item.sessionId}');
       } else if (item.courseId != null) {
         context.go('/student/courses/${item.courseId}');
       }
     } else if (role == AppRole.teacher) {
-      if (item.sessionId != null && item.type != 'session_cancelled') {
+      if (item.assessmentId != null) {
+        context.go('/teacher/assessments/${item.assessmentId}');
+      } else if (item.sessionId != null && item.type != 'session_cancelled') {
         context.go('/teacher/classes/${item.sessionId}');
       } else if (item.courseId != null) {
         context.go('/teacher/courses/${item.courseId}');

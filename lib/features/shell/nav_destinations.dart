@@ -118,6 +118,13 @@ const List<NavItem> adminNav = [
     selectedIcon: Icons.payments_rounded,
     comingWith: 'See every payment and record cash.',
   ),
+  NavItem(
+    label: 'Results',
+    path: '/admin/assessments',
+    icon: Icons.fact_check_outlined,
+    selectedIcon: Icons.fact_check_rounded,
+    comingWith: 'Review results before students see them.',
+  ),
 ];
 
 List<NavItem> navFor(AppRole role) {

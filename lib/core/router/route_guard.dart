@@ -39,6 +39,13 @@ String homeLocationFor(SessionState session) {
 /// Decides where a visitor may be. Returns null to stay, or the path to go to.
 /// Kept free of Flutter code so it can be tested on its own.
 String? redirectFor(SessionState session, String path) {
+  // Anyone may check a certificate number, signed in or not.
+  if (path == '/verify' || path.startsWith('/verify/')) {
+    if (session.status == SessionStatus.ready ||
+        session.status == SessionStatus.signedOut) {
+      return null;
+    }
+  }
   switch (session.status) {
     case SessionStatus.loading:
     case SessionStatus.error:

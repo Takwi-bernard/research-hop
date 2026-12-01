@@ -8,6 +8,7 @@ import '../../../core/utils/greeting.dart';
 import '../../../shared/widgets/async_body.dart';
 import '../../../shared/widgets/fade_slide_in.dart';
 import '../../../shared/widgets/section_card.dart';
+import '../../assessments/application/assessment_providers.dart';
 import '../../auth/application/session_notifier.dart';
 import '../../shell/page_frame.dart';
 import '../application/admin_providers.dart';
@@ -49,15 +50,27 @@ class AdminOverviewPage extends ConsumerWidget {
   }
 }
 
-class _Content extends StatelessWidget {
+class _Content extends ConsumerWidget {
   const _Content({required this.stats});
 
   final OverviewStats stats;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final p = context.palette;
+    final toReview = (ref.watch(assessmentsProvider).value ?? const [])
+        .where((a) => a.pendingReview)
+        .length;
     final attention = <Widget>[
+      if (toReview > 0)
+        _AttentionTile(
+          icon: Icons.fact_check_rounded,
+          title: toReview == 1
+              ? '1 set of assessment results to review'
+              : '$toReview sets of assessment results to review',
+          action: 'Review',
+          onTap: () => context.go('/admin/assessments'),
+        ),
       if (stats.toApprove > 0)
         _AttentionTile(
           icon: Icons.how_to_reg_rounded,

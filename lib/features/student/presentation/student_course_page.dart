@@ -14,6 +14,8 @@ import '../../../shared/widgets/section_card.dart';
 import '../../../shared/widgets/snack.dart';
 import '../../../shared/widgets/status_chip.dart';
 import '../../admin/data/admin_models.dart';
+import '../../assessments/presentation/student_assessments_section.dart';
+import '../../grades/presentation/course_report_section.dart';
 import '../../classroom/data/classroom_models.dart';
 import '../../shell/page_frame.dart';
 import '../application/student_providers.dart';
@@ -153,6 +155,9 @@ class _StudentCoursePageState extends ConsumerState<StudentCoursePage> {
           _announcements(p),
           ClassRequestsSection(courseId: widget.courseId),
           _classes(p),
+          const SizedBox(height: 24),
+          StudentAssessmentsSection(courseId: widget.courseId),
+          CourseReportSection(courseId: widget.courseId),
           const SizedBox(height: 24),
           _content(p),
         ],
