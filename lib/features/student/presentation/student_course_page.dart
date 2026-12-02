@@ -58,8 +58,7 @@ class _StudentCoursePageState extends ConsumerState<StudentCoursePage> {
 
   Future<void> _open(CourseMaterial m) async {
     try {
-      final url = await ref.read(studentRepositoryProvider).materialUrl(m);
-      openInNewTab(url);
+      await openUrlFrom(() => ref.read(studentRepositoryProvider).materialUrl(m));
     } catch (error) {
       if (mounted) showAppSnack(context, friendlyError(error), error: true);
     }

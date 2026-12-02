@@ -96,6 +96,34 @@ void openInNewTab(String url) {
     ..click();
 }
 
+/// Opens a link that has to be fetched first (a signed address for a file).
+///
+/// Browsers block a new tab that is opened after waiting for the network, and
+/// phones often ignore it silently. So the tab is opened right away, while the
+/// tap is still fresh, and sent to the address once it arrives. If the browser
+/// refuses the tab, the file opens in the current tab instead.
+Future<void> openUrlFrom(Future<String> Function() getUrl) async {
+  html.WindowBase? tab;
+  try {
+    tab = html.window.open('', '_blank');
+  } catch (_) {
+    tab = null;
+  }
+  try {
+    final url = await getUrl();
+    if (tab != null && tab.closed != true) {
+      tab.location.href = url;
+    } else {
+      html.window.location.href = url;
+    }
+  } catch (_) {
+    try {
+      tab?.close();
+    } catch (_) {}
+    rethrow;
+  }
+}
+
 /// Sends [bytes] with a POST and reports progress while it uploads.
 /// Used for files, so a slow connection shows a moving progress bar.
 Future<void> uploadWithProgress({

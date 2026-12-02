@@ -224,6 +224,12 @@ class ClassroomRepository {
         'p_media': allowMedia,
       });
 
+  Future<void> setStudentMedia(String id, bool allow) =>
+      _client.rpc('set_students_media', params: {
+        'p_session': id,
+        'p_allow': allow,
+      });
+
   Future<void> resolveHand(String handId) => _client
       .from('session_hand_raises')
       .update({'resolved_at': DateTime.now().toUtc().toIso8601String()}).eq(

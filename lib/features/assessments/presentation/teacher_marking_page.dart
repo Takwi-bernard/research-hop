@@ -115,8 +115,9 @@ class _TeacherMarkingPageState extends ConsumerState<TeacherMarkingPage> {
 
   Future<void> _openFile(String path) async {
     try {
-      final url = await ref.read(assessmentRepositoryProvider).answerFileUrl(path);
-      openInNewTab(url);
+      await openUrlFrom(
+        () => ref.read(assessmentRepositoryProvider).answerFileUrl(path),
+      );
     } catch (error) {
       if (mounted) showAppSnack(context, friendlyError(error), error: true);
     }

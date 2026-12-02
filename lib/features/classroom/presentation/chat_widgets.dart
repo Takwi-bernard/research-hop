@@ -71,6 +71,9 @@ class MessageTile extends StatelessWidget {
     }
 
     final maxWidth = math.min(MediaQuery.sizeOf(context).width * 0.8, 520.0);
+    final isImage = message.kind == MessageKind.image;
+    // A picture fills its bubble edge to edge (no coloured frame around it).
+    final imageWidth = math.min(maxWidth, 340.0) - 6;
     final studentSender = !mine && !message.fromInstructor;
     final muted = room.mutedIds.contains(message.senderId);
     // Swipe left (or tap the ticks) to see who has read it. Senders see
@@ -160,7 +163,9 @@ class MessageTile extends StatelessWidget {
                 enabled: canInfo,
                 onInfo: () => showMessageInfo(context, room, message),
                 child: Container(
-                padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
+                padding: isImage
+                    ? const EdgeInsets.fromLTRB(3, 3, 3, 5)
+                    : const EdgeInsets.fromLTRB(14, 10, 14, 8),
                 decoration: BoxDecoration(
                   color: bubble,
                   border: border,
@@ -175,11 +180,13 @@ class MessageTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    _content(context, ink),
+                    _content(context, ink, imageWidth),
                     const SizedBox(height: 4),
                     Align(
                       alignment: Alignment.centerRight,
-                      child: Row(
+                      child: Padding(
+                        padding: EdgeInsets.only(right: isImage ? 8 : 0),
+                        child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
@@ -205,6 +212,7 @@ class MessageTile extends StatelessWidget {
                           ],
                         ],
                       ),
+                    ),
                     ),
                   ],
                 ),
@@ -259,10 +267,15 @@ class MessageTile extends StatelessWidget {
     );
   }
 
-  Widget _content(BuildContext context, Color ink) {
+  Widget _content(BuildContext context, Color ink, double imageWidth) {
     switch (message.kind) {
       case MessageKind.image:
-        return _ImageContent(message: message, room: room, ink: ink);
+        return _ImageContent(
+          message: message,
+          room: room,
+          ink: ink,
+          width: imageWidth,
+        );
       case MessageKind.audio:
         return _AudioContent(message: message, room: room, ink: ink);
       case MessageKind.file:
@@ -284,11 +297,13 @@ class _ImageContent extends StatefulWidget {
     required this.message,
     required this.room,
     required this.ink,
+    required this.width,
   });
 
   final ChatMessage message;
   final ClassRoomController room;
   final Color ink;
+  final double width;
 
   @override
   State<_ImageContent> createState() => _ImageContentState();
@@ -318,18 +333,18 @@ class _ImageContentState extends State<_ImageContent> {
     final bytes = message.pendingBytes;
     if (message.mediaPath == null && bytes != null) {
       return ClipRRect(
-        borderRadius: BorderRadius.circular(10),
-        child: Image.memory(bytes, width: 220, fit: BoxFit.cover),
+        borderRadius: BorderRadius.circular(15),
+        child: Image.memory(bytes, width: widget.width, fit: BoxFit.cover),
       );
     }
     if (_url != null) {
       return GestureDetector(
         onTap: () => openInNewTab(_url!),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(15),
           child: Image.network(
             _url!,
-            width: 240,
+            width: widget.width,
             fit: BoxFit.cover,
             errorBuilder: (_, __, ___) => Text(
               'The picture could not load.',
@@ -337,10 +352,10 @@ class _ImageContentState extends State<_ImageContent> {
             ),
             loadingBuilder: (context, child, progress) => progress == null
                 ? child
-                : const SizedBox(
-                    width: 240,
-                    height: 140,
-                    child: Center(child: CircularProgressIndicator()),
+                : SizedBox(
+                    width: widget.width,
+                    height: widget.width * 0.65,
+                    child: const Center(child: CircularProgressIndicator()),
                   ),
           ),
         ),
@@ -348,10 +363,17 @@ class _ImageContentState extends State<_ImageContent> {
     }
     return InkWell(
       onTap: _load,
-      borderRadius: BorderRadius.circular(10),
-      child: SizedBox(
-        width: 200,
+      borderRadius: BorderRadius.circular(15),
+      child: Container(
+        width: widget.width,
+        height: widget.width * 0.65,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: widget.ink.withValues(alpha: 0.10),
+          borderRadius: BorderRadius.circular(15),
+        ),
         child: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
             _loading
                 ? SizedBox(
@@ -506,8 +528,7 @@ class _FileContentState extends State<_FileContent> {
     if (path == null || _loading) return;
     setState(() => _loading = true);
     try {
-      final url = await widget.room.repo.mediaUrl(path);
-      openInNewTab(url);
+      await openUrlFrom(() => widget.room.repo.mediaUrl(path));
     } catch (error) {
       if (mounted) showAppSnack(context, friendlyError(error), error: true);
     } finally {

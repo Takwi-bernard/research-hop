@@ -156,6 +156,7 @@ class _ClassRoomPageState extends ConsumerState<ClassRoomPage> {
                     onEnd: _end,
                     onHands: _showHands,
                     onMode: (mode, media) => _run(() => _room.setMode(mode, media)),
+                    onMedia: (allow) => _run(() => _room.setMedia(allow)),
                   ),
                 if (widget.isTeacher && session.live)
                   _HandQueue(room: _room, onMore: _showHands, onError: _toast),
@@ -267,6 +268,7 @@ class _TeacherBar extends StatelessWidget {
     required this.onEnd,
     required this.onHands,
     required this.onMode,
+    required this.onMedia,
   });
 
   final ClassRoomController room;
@@ -275,6 +277,7 @@ class _TeacherBar extends StatelessWidget {
   final VoidCallback onEnd;
   final VoidCallback onHands;
   final void Function(ChatMode mode, bool media) onMode;
+  final void Function(bool allow) onMedia;
 
   @override
   Widget build(BuildContext context) {
@@ -297,84 +300,183 @@ class _TeacherBar extends StatelessWidget {
     }
 
     final mode = session.chatMode;
-    final help = switch (mode) {
-      ChatMode.locked => 'Only you can write. Students can raise a hand.',
-      ChatMode.teacherOnly =>
-        'Students can reply, but only you see their messages.',
-      ChatMode.open => 'Everyone in the class can write and read.',
+    final media = session.studentsCanSendMedia;
+    final (modeLabel, modeIcon) = switch (mode) {
+      ChatMode.locked => ('Locked', Icons.lock_outline_rounded),
+      ChatMode.teacherOnly => ('Replies to me', Icons.visibility_off_outlined),
+      ChatMode.open => ('Open chat', Icons.forum_outlined),
     };
 
+    void openControls() {
+      showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        isScrollControlled: true,
+        builder: (_) => _ControlsSheet(
+          room: room,
+          onMode: onMode,
+          onMedia: onMedia,
+          onHands: onHands,
+          onEnd: onEnd,
+        ),
+      );
+    }
+
     return Container(
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
       decoration: BoxDecoration(
         color: p.surface2,
         border: Border(bottom: BorderSide(color: p.line)),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Wrap(
-            spacing: 12,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              SegmentedButton<ChatMode>(
-                showSelectedIcon: false,
-                segments: const [
-                  ButtonSegment(
-                    value: ChatMode.locked,
-                    label: Text('Locked'),
-                    icon: Icon(Icons.lock_outline_rounded, size: 16),
-                  ),
-                  ButtonSegment(
-                    value: ChatMode.teacherOnly,
-                    label: Text('Replies'),
-                    icon: Icon(Icons.visibility_off_outlined, size: 16),
-                  ),
-                  ButtonSegment(
-                    value: ChatMode.open,
-                    label: Text('Open'),
-                    icon: Icon(Icons.forum_outlined, size: 16),
-                  ),
-                ],
-                selected: {mode},
-                onSelectionChanged: room.busy
-                    ? null
-                    : (value) =>
-                        onMode(value.first, session.studentsCanSendMedia),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        child: Row(
+          children: [
+            ActionChip(
+              avatar: Icon(modeIcon, size: 16),
+              label: Text(modeLabel),
+              onPressed: openControls,
+            ),
+            const SizedBox(width: 8),
+            FilterChip(
+              avatar: Icon(
+                media ? Icons.attach_file_rounded : Icons.block_rounded,
+                size: 16,
               ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Switch(
-                    value: session.studentsCanSendMedia,
-                    onChanged: room.busy || mode == ChatMode.locked
-                        ? null
-                        : (value) => onMode(mode, value),
-                  ),
-                  const Text('Photos, voice, files'),
-                ],
+              label: Text(media ? 'Files on' : 'Files off'),
+              selected: media,
+              showCheckmark: false,
+              onSelected: room.busy ? null : onMedia,
+            ),
+            const SizedBox(width: 8),
+            Badge(
+              isLabelVisible: room.waitingHands.isNotEmpty,
+              label: Text('${room.waitingHands.length}'),
+              child: ActionChip(
+                avatar: const Icon(Icons.back_hand_outlined, size: 16),
+                label: const Text('Hands'),
+                onPressed: onHands,
               ),
-              Badge(
-                isLabelVisible: room.waitingHands.isNotEmpty,
-                label: Text('${room.waitingHands.length}'),
-                child: OutlinedButton.icon(
-                  onPressed: onHands,
-                  icon: const Icon(Icons.back_hand_outlined, size: 18),
-                  label: const Text('Hands and muted'),
-                ),
-              ),
-              TextButton(
-                onPressed: room.busy ? null : onEnd,
-                style: TextButton.styleFrom(foregroundColor: p.danger),
-                child: const Text('End class'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(help, style: TextStyle(color: p.ink2, fontSize: 13.5)),
-        ],
+            ),
+            const SizedBox(width: 8),
+            ActionChip(
+              avatar: const Icon(Icons.tune_rounded, size: 16),
+              label: const Text('Controls'),
+              onPressed: openControls,
+            ),
+          ],
+        ),
       ),
+    );
+  }
+}
+
+class _ControlsSheet extends StatelessWidget {
+  const _ControlsSheet({
+    required this.room,
+    required this.onMode,
+    required this.onMedia,
+    required this.onHands,
+    required this.onEnd,
+  });
+
+  final ClassRoomController room;
+  final void Function(ChatMode mode, bool media) onMode;
+  final void Function(bool allow) onMedia;
+  final VoidCallback onHands;
+  final VoidCallback onEnd;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return ListenableBuilder(
+      listenable: room,
+      builder: (context, _) {
+        final session = room.session;
+        if (session == null) return const SizedBox.shrink();
+        final mode = session.chatMode;
+        final help = switch (mode) {
+          ChatMode.locked => 'Only you can write. Students can raise a hand.',
+          ChatMode.teacherOnly =>
+            'Students can reply, but only you see their messages.',
+          ChatMode.open => 'Everyone in the class can write and read.',
+        };
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Class controls',
+                    style: Theme.of(context).textTheme.titleLarge),
+                const SizedBox(height: 14),
+                SizedBox(
+                  width: double.infinity,
+                  child: SegmentedButton<ChatMode>(
+                    showSelectedIcon: false,
+                    segments: const [
+                      ButtonSegment(
+                        value: ChatMode.locked,
+                        label: Text('Locked'),
+                        icon: Icon(Icons.lock_outline_rounded, size: 16),
+                      ),
+                      ButtonSegment(
+                        value: ChatMode.teacherOnly,
+                        label: Text('Replies'),
+                        icon: Icon(Icons.visibility_off_outlined, size: 16),
+                      ),
+                      ButtonSegment(
+                        value: ChatMode.open,
+                        label: Text('Open'),
+                        icon: Icon(Icons.forum_outlined, size: 16),
+                      ),
+                    ],
+                    selected: {mode},
+                    onSelectionChanged: room.busy
+                        ? null
+                        : (value) =>
+                            onMode(value.first, session.studentsCanSendMedia),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(help, style: TextStyle(color: p.ink2, fontSize: 13.5)),
+                const SizedBox(height: 8),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Photos, voice notes and files'),
+                  subtitle: const Text(
+                    'Lets students who can write also send these.',
+                  ),
+                  value: session.studentsCanSendMedia,
+                  onChanged: room.busy ? null : onMedia,
+                ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.back_hand_outlined),
+                  title: const Text('Raised hands and muted students'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    onHands();
+                  },
+                ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(Icons.stop_circle_outlined, color: p.danger),
+                  title: Text('End class',
+                      style: TextStyle(color: p.danger)),
+                  onTap: room.busy
+                      ? null
+                      : () {
+                          Navigator.of(context).pop();
+                          onEnd();
+                        },
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

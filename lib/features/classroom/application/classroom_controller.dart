@@ -590,6 +590,22 @@ class ClassRoomController extends ChangeNotifier {
   Future<String?> setMode(ChatMode mode, bool allowMedia) =>
       _run(() => repo.setChatMode(sessionId, mode, allowMedia));
 
+  /// Turns student photos, voice notes and files on or off in any chat mode.
+  /// Falls back to the older mode call if migration 010 is not applied yet.
+  Future<String?> setMedia(bool allow) => _run(() async {
+        try {
+          await repo.setStudentMedia(sessionId, allow);
+        } catch (error) {
+          if ('$error'.contains('set_students_media')) {
+            final mode = session?.chatMode;
+            if (mode == null) rethrow;
+            await repo.setChatMode(sessionId, mode, allow);
+          } else {
+            rethrow;
+          }
+        }
+      });
+
   Future<String?> resolveHand(HandRaise hand) =>
       _run(() => repo.resolveHand(hand.id));
 
